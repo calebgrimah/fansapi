@@ -1,0 +1,57 @@
+x-app: &app
+  build: .
+  image: fansapi-app
+  user: "${UID:-1000}:${GID:-1000}"
+  working_dir: /app
+  volumes:
+    - .:/app:z
+  environment:
+    COMPOSER_HOME: /tmp/composer
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: fansapi
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: fansapi
+    volumes:
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fansapi"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  # Serves the app, including the fake upstream (/fake-upstream/...). 8 PHP workers so
+  # a slow/failing upstream call does not block the others.
+  web:
+    <<: *app
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    environment:
+      COMPOSER_HOME: /tmp/composer
+      PHP_CLI_SERVER_WORKERS: "8"
+    ports: ["8000:8000"]
+
+  horizon:
+    <<: *app
+    command: php artisan horizon
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+
+  # one-off utility container: docker compose run --rm app php artisan test
+  app:
+    <<: *app
+    profiles: ["tools"]
+    command: ["php", "-v"]

@@ -1,0 +1,57 @@
+# --- Environment & secrets ---
+.env
+.env.*
+!.env.example
+/auth.json
+*.pem
+*.key
+*.p12
+*.crt
+/storage/*.key
+/storage/oauth-*.key
+
+# --- Dependencies & build artefacts ---
+/vendor
+/node_modules
+/public/build
+/public/vendor
+/public/hot
+/public/storage
+/public/fonts-manifest.dev.json
+
+# --- Logs, caches, compiled views & runtime data ---
+*.log
+/storage/logs/*.log
+/storage/logs/*.jsonl
+/storage/workload
+/storage/pail
+/storage/framework/testing
+/storage/framework/views/*.php
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/bootstrap/cache/*.php
+*.sqlite
+*.sqlite3
+.phpunit.result.cache
+/.phpunit.cache
+
+# --- OS, IDE & AI tool configs ---
+.DS_Store
+Thumbs.db
+.phpactor.json
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+/.idea
+/.vscode
+/.zed
+/.nova
+/.cursor/
+/.codex
+/.claude/
+/.gemini/
+/.agent/
+
+# --- Local / submission archives ---
+/*.zip
+!Caleb_Grimah.zip
