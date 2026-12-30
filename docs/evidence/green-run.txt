@@ -19,32 +19,32 @@
   ✓ full profile metadata is extracted from new format
 
    PASS  Tests\Unit\RedactSecretsTest
-  ✓ token never survives in message context or nested values             0.14s  
+  ✓ token never survives in message context or nested values             0.17s  
   ✓ throwable in context is scrubbed and never leaks secrets             0.01s  
 
    PASS  Tests\Feature\ConcurrencyTest
-  ✓ concurrent creation of the same profile yields one row               0.32s  
-  ✓ concurrent and out of order revisions converge on the newest         0.19s  
+  ✓ concurrent creation of the same profile yields one row               0.48s  
+  ✓ concurrent and out of order revisions converge on the newest         0.27s  
 
    PASS  Tests\Feature\DataProtectionTest
-  ✓ old format is accepted                                               0.12s  
+  ✓ old format is accepted                                               0.13s  
   ✓ new format profile likes is accepted                                 0.05s  
-  ✓ explicit zero is valid in both formats                               0.07s  
+  ✓ explicit zero is valid in both formats                               0.06s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.04s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.04s  
   ✓ malformed 2xx never touches stored data or counts as success with d… 0.04s  
   ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
   ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
-  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
-  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
-  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
   ✓ malformed 2xx never touches stored data or counts as success with d… 0.04s  
-  ✓ malformed 2xx never touches stored data or counts as success with d… 0.04s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
+  ✓ http failures keep last valid profile and are not a success with da… 0.05s  
   ✓ http failures keep last valid profile and are not a success with da… 0.04s  
   ✓ http failures keep last valid profile and are not a success with da… 0.04s  
-  ✓ http failures keep last valid profile and are not a success with da… 0.03s  
   ✓ http failures keep last valid profile and are not a success with da… 0.04s  
   ✓ http failures keep last valid profile and are not a success with da… 0.04s  
   ✓ timeout keeps last valid profile and is not a success                0.04s  
-  ✓ last attempt last success and failure details stay distinct          0.04s  
+  ✓ last attempt last success and failure details stay distinct          0.05s  
   ✓ older revision arriving last does not overwrite newer data           0.04s  
   ✓ same revision again is idempotent                                    0.04s  
   ✓ no request is sent to the upstream with the token in the url         0.03s  
@@ -52,11 +52,19 @@
   ✓ actual 2xx http status and full profile fields are persisted         0.04s  
 
    PASS  Tests\Feature\IncidentReproductionTest
-  ✓ old format works so nothing looks wrong before the change            0.06s  
+  ✓ old format works so nothing looks wrong before the change            0.05s  
   ✓ new format silently zeroes likes and reports success                 0.03s  
   ✓ http 429 is recorded as a successful refresh with zero likes         0.03s  
-  ✓ http 500 empty body is recorded as a successful refresh with zero l… 0.03s  
-  ✓ an older response arriving last overwrites newer data                0.03s  
+  ✓ http 500 empty body is recorded as a successful refresh with zero l… 0.04s  
+  ✓ an older response arriving last overwrites newer data                0.04s  
+
+   PASS  Tests\Feature\LiveAdapterTest
+  ✓ live driver parses native favorited count without revision and uses… 0.04s  
+  ✓ live mode fences out of order responses using fetch started at       0.04s  
+  ✓ cloudflare html challenge is classified as transient not permanent   0.05s  
+  ✓ multi account auth failures trip global circuit breaker and defer j… 0.06s  
+  ✓ isolated 404s across accounts do not trip global breaker             0.06s  
+  ✓ custom request signer can be swapped via container                   0.03s  
 
    PASS  Tests\Feature\ProfilesControllerTest
   ✓ index renders profiles with metadata                                 0.06s  
@@ -65,34 +73,34 @@
    PASS  Tests\Feature\QueueBehaviourTest
   ✓ 429 starts a randomised account cooldown and requeues without burni… 0.04s  
   ✓ cooldown delays every job of that account without calling upstream   0.03s  
-  ✓ one accounts cooldown does not affect another account                0.02s  
+  ✓ one accounts cooldown does not affect another account                0.03s  
   ✓ per account concurrency cap leaves workers for other accounts        0.03s  
   ✓ the same profile never runs twice at once                            0.03s  
-  ✓ permanent failure is not retried and is pushed far out               0.03s  
+  ✓ permanent failure is not retried and is pushed far out               0.04s  
   ✓ failed hook releases claim and backs off so it cannot hot loop       0.03s  
-  ✓ timeouts are retried with growing backoff then the job gives up      0.07s  
-  ✓ malformed 200 is retried only twice                                  0.05s  
+  ✓ timeouts are retried with growing backoff then the job gives up      0.05s  
+  ✓ malformed 200 is retried only twice                                  0.04s  
   ✓ job timing invariants                                                0.03s  
-  ✓ 429 with retry after header honours header delay                     0.05s  
-  ✓ without overlapping runs before account gate                         0.03s  
+  ✓ 429 with retry after header honours header delay                     0.04s  
+  ✓ without overlapping runs before account gate                         0.02s  
 
    PASS  Tests\Feature\RedisReplayTest
-  ✓ job redelivered after its db write is idempotent                     0.08s  
-  ✓ permanent failure runs failed hook end to end on redis queue         0.04s  
+  ✓ job redelivered after its db write is idempotent                     0.06s  
+  ✓ permanent failure runs failed hook end to end on redis queue         0.05s  
 
    PASS  Tests\Feature\SchedulingTest
-  ✓ next refresh depends on likes threshold with data set "99,999 -> 72… 0.04s  
-  ✓ next refresh depends on likes threshold with data set "exactly 100,… 0.04s  
-  ✓ next refresh depends on likes threshold with data set "100,001 -> 2… 0.04s  
+  ✓ next refresh depends on likes threshold with data set "99,999 -> 72… 0.05s  
+  ✓ next refresh depends on likes threshold with data set "exactly 100,… 0.05s  
+  ✓ next refresh depends on likes threshold with data set "100,001 -> 2… 0.06s  
   ✓ next refresh depends on likes threshold with data set "120,000 -> 2… 0.04s  
-  ✓ next refresh depends on likes threshold with data set "zero -> 72h"  0.03s  
+  ✓ next refresh depends on likes threshold with data set "zero -> 72h"  0.06s  
   ✓ unchanged revision still advances the schedule                       0.05s  
   ✓ due profiles are enqueued once and not again while pending           0.04s  
-  ✓ a lost claim is retaken after the ttl                                0.03s  
+  ✓ a lost claim is retaken after the ttl                                0.04s  
   ✓ finished job releases claim and profile is not due again             0.04s  
-  ✓ partial dispatch failure releases all remaining claims in batch      0.05s  
-  ✓ profiles refresh async sets claim and avoids duplicate enqueue       0.03s  
+  ✓ partial dispatch failure releases all remaining claims in batch      0.04s  
+  ✓ profiles refresh async sets claim and avoids duplicate enqueue       0.04s  
 
-  Tests:    76 passed (323 assertions)
-  Duration: 3.17s
+  Tests:    82 passed (350 assertions)
+  Duration: 3.87s
 

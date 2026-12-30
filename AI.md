@@ -5,7 +5,7 @@
 * **Docker Compose** ran the entire PHP 8.4 / Laravel 13 / Postgres 17 / Redis 7 / Horizon stack locally.
 
 ## What I checked (by running it, not just reading it)
-* The full **76-test suite** (`323 assertions`): red before the fix (`20 failed`, saved in `docs/evidence/red-run.txt`) and green after (`76 passed`, saved in `docs/evidence/green-run.txt`).
+* The full **82-test suite** (`350 assertions`): red before the fix (`20 failed`, saved in `docs/evidence/red-run.txt`) and green after (`82 passed`, saved in `docs/evidence/green-run.txt`), including `LiveAdapterTest` covering `favoritedCount`, `last_fetched_at` fencing, Cloudflare HTML challenge classification, `UpstreamCircuitBreaker`, and swappable `RequestSigner`.
 * The repeatable 60s two-account **before/after workload** (`workload:run --mode=legacy` vs `--mode=fixed`), plus the structured log trace (`docs/evidence/log-trace.txt`) and grep for the upstream token in logs (`0` hits).
 * **Real concurrency & Redis queue behaviour:** `ConcurrencyTest` forks 8 OS processes against Postgres (no mocks); `RedisReplayTest` exercises real Redis queue reservation expiry/redelivery and end-to-end permanent failure (`404` → `failed()`).
 
