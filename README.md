@@ -6,28 +6,68 @@ Fetches a creator profile (`madison420ivy`), keeps the **last valid** data safe 
 
 ## Run it
 
-Shortcuts: `make help`. Full local workflow: [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md).
+Everything runs in Docker via one-command `Makefile` shortcuts (`make help`). Full local workflow: [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md).
 
 ```bash
-# Option A: one command (copies .env, builds, installs, starts stack, generates key, migrates + seeds)
+# Fastest start (one command: .env, build, composer install, start stack, key, migrate + seed)
 make setup
 
-# Option B: by hand
-cp .env.example .env
-docker compose build
-docker compose run --rm app composer install
-docker compose run --rm app php artisan key:generate
-docker compose up -d                                  # web, horizon, redis, postgres (scheduler: see below)
-docker compose run --rm app php artisan migrate:fresh --seed --force
+# Run the full verification suite (82 tests + log secret-leak check)
+make verify
 
-# Run tests and workloads
-docker compose run --rm app php artisan test          # 82 tests, ~4s
-docker compose run --rm app php artisan workload:run --mode=legacy   # "before", 60s
-docker compose run --rm app php artisan workload:run --mode=fixed    # "after", 60s
+# One-command demo (seed madison420ivy, run refresh, print DB snapshot & URLs)
+make demo
+
+# Run the repeatable 60s before/after workloads
+make workload
 ```
+
 UI: http://localhost:8000 (profiles, Scout search `?q=`), Horizon: http://localhost:8000/horizon. Logs: JSON lines on stderr and `storage/logs/fansapi.jsonl`.
-`docker compose up` also starts a `scheduler` container that runs `profiles:schedule` every minute. Stop it (`docker compose stop scheduler`) before `workload:run`, which schedules by itself once per second.
-One profile on demand: `php artisan profiles:refresh madison420ivy [--sync]`.
+`docker compose up` also starts a `scheduler` container that runs `profiles:schedule` every minute (`make workload-*` stops it automatically before running).
+
+### Makefile quick reference
+
+| Command | What it does |
+|---|---|
+| `make setup` | Clean checkout → running stack (`.env`, Docker build, `composer install`, containers up, `APP_KEY`, `migrate:fresh --seed`) |
+| `make demo` | Seeds `madison420ivy`, runs a synchronous refresh, prints the `profiles` table snapshot and local URLs |
+| `make verify` | Runs the full 82-test PHPUnit suite and verifies zero `UPSTREAM_TOKEN` leaks in `storage/logs/fansapi.jsonl` |
+| `make test` | Runs all 82 unit/feature tests against `fansapi_test` |
+| `make test-red` | Runs `IncidentReproductionTest` (pins all 5 legacy-handler bugs) |
+| `make test-live` | Runs `LiveAdapterTest` (`favoritedCount`, `last_fetched_at` fencing, HTML challenges, `UpstreamCircuitBreaker`, custom signer) |
+| `make test-concurrency` | Runs 8 forked OS processes against Postgres (`ConcurrencyTest`) |
+| `make test-replay` | Runs real Redis reservation redelivery & end-to-end permanent `404` failure (`RedisReplayTest`) |
+| `make filter f=<name>` | Runs tests matching `<name>` (e.g. `make filter f=older_revision`) |
+| `make refresh u=<user>` | Refreshes one profile synchronously and prints its JSON state (defaults to `madison420ivy`) |
+| `make refresh-async u=<user>` | Claims `refresh_queued_at` and queues a refresh job on Horizon |
+| `make schedule` | Runs one `profiles:schedule` tick to enqueue due profiles |
+| `make workload` | Runs `workload-legacy` ("before") then `workload-fixed` ("after") for 60s each |
+| `make db-profiles` | Prints a quick Postgres snapshot of `profiles` (likes, posts, revision, status, failure reason) |
+| `make horizon-status` | Checks Horizon worker pool health |
+| `make restart` | Restarts `horizon` and `web` to pick up code or `.env` changes |
+| `make logs-app` / `make logs-horizon` | Tails structured JSON logs (`fansapi.jsonl`) or Horizon worker output |
+| `make zip` | Builds a clean `Caleb_Grimah.zip` directly from git `HEAD` (no `vendor/`, `.env`, or logs) |
+
+### Environment variables (`.env.example`)
+
+Copy `.env.example` to `.env` (done automatically by `make setup`). To test against a live upstream or internal gateway, set `UPSTREAM_DRIVER=live` and supply your values below, then run `make restart`:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `FANSAPI_MODE` | `fixed` | `fixed` runs the protected pipeline; `legacy` replays the broken pre-incident handler |
+| `UPSTREAM_DRIVER` | `fake` | `fake` uses the local incident fake (strict `revision` required); `live` enables revisionless `last_fetched_at` fencing + native `favoritedCount` mapping |
+| `UPSTREAM_BASE_URL` | `http://web:8000/fake-upstream` | Base URL of the upstream API or internal signing/proxy gateway |
+| `UPSTREAM_PATH_TEMPLATE` | `/api2/v2/users/{username}` | Endpoint path template (`{username}` is URL-encoded per profile) |
+| `UPSTREAM_TOKEN` | `local-dev-secret-token` | Bearer token sent in `Authorization` header (redacted from all logs) |
+| `UPSTREAM_PROXY` | *(empty)* | Optional HTTP/SOCKS egress proxy URL (e.g. `http://user:pass@proxy:8080`) |
+| `UPSTREAM_REQUIRE_REVISION` | *(auto)* | Optional override (`true`/`false`); defaults to `true` for `fake`, `false` for `live` |
+| `UPSTREAM_USER_AGENT` | *(empty)* | Optional `User-Agent` header for live upstream requests |
+| `UPSTREAM_APP_TOKEN` | *(empty)* | Optional OnlyFans-compatible `app-token` header (redacted from logs) |
+| `UPSTREAM_X_BC` | *(empty)* | Optional OnlyFans-compatible `x-bc` browser ID header (redacted from logs) |
+| `UPSTREAM_COOKIE` | *(empty)* | Optional session `Cookie` header for authenticated calls (redacted from logs) |
+| `FANSAPI_FAKE_UPSTREAM` | *(auto)* | Forces `/fake-upstream/...` route on/off; enabled automatically in `local`/`testing` only |
+| `REDIS_QUEUE_RETRY_AFTER` | `90` | Redis reservation timeout in seconds (must stay `> worker timeout 35s > job timeout 30s`) |
+| `SCOUT_DRIVER` | `database` | Laravel Scout driver for `/?q=` search (`database` locally; swap to Meilisearch/Typesense at scale) |
 
 ## 1. The incident and how it was reproduced
 

@@ -19,9 +19,9 @@
 * **Secret redaction gaps:** `RedactSecrets` initially skipped `Throwable` objects in `$context['exception']` and was only attached to the JSON log channels; extended to scrub `Throwable` context and wired onto `single`, `daily`, and `stderr` channels too.
 
 ## What I have not verified
-* Live behaviour against the real `onlyfans.com` (requires Cloudflare bypass/signed session; all runs used the local `FakeUpstreamController`).
-* Performance or Postgres/Redis bottlenecks at any scale beyond 40 profiles and 4 workers.
+* Live traffic against `onlyfans.com` directly: the live HTTP adapter (`ProfileClient` + `RequestSigner` + `UpstreamCircuitBreaker` + `last_fetched_at` fencing + `favoritedCount`) is implemented and verified in `LiveAdapterTest` and ready to use by setting `UPSTREAM_DRIVER=live` and live credentials/gateway values in `.env`, but no live OnlyFans credentials or residential proxy were executed locally.
+* Performance or Postgres/Redis bottlenecks beyond the local 40-profile / 4-worker workload.
 * A real OS `SIGKILL` (`kill -9`) on a live Horizon worker mid-transaction (`RedisReplayTest` simulates redelivery by expiring the Redis reservation score).
 * Horizon auto-scaling (`balance => false` fixed pool used) and the Horizon dashboard behind a production auth gate.
 * Whether real upstream 429 rate limits are enforced per account, per IP, or per endpoint.
-* I have not line-by-line audited every boilerplate/scaffolding file as closely as the core write and queue path (`ProfileClient`, `ProfileResponseParser`, `ProfileRefresher`, `ProfileStore`, `RefreshScheduler`, `RefreshProfile`, `AccountGate`, `RedactSecrets`), which I can explain end-to-end.
+* I have not line-by-line audited every Laravel scaffolding file as closely as the core write and queue path (`ProfileClient`, `ProfileResponseParser`, `ProfileRefresher`, `ProfileStore`, `RefreshScheduler`, `RefreshProfile`, `AccountGate`, `UpstreamCircuitBreaker`, `RedactSecrets`), which I can explain end-to-end.

@@ -1,5 +1,5 @@
 # Local dev shortcuts. Everything runs in Docker; no PHP/Composer/Redis needed on the host.
-# `make` or `make help` lists targets.
+# Run `make` or `make help` to list every command with a short description.
 
 COMPOSE ?= docker compose
 RUN     := $(COMPOSE) run --rm app
@@ -8,117 +8,148 @@ export UID := $(shell id -u)
 export GID := $(shell id -g)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup build install up down restart ps logs logs-horizon logs-app shell tinker \
-        migrate fresh seed test test-red filter refresh schedule scheduler-on scheduler-off \
-        workload-legacy workload-fixed workload psql redis-cli artisan clean zip urls
+.PHONY: help setup build install up down restart ps urls logs logs-horizon logs-app \
+        migrate fresh seed db-profiles psql redis-cli \
+        test test-red test-live test-concurrency test-replay filter verify \
+        demo refresh refresh-async schedule scheduler-on scheduler-off horizon-status \
+        workload-legacy workload-fixed workload shell tinker artisan clean zip
 
-help: ## Show this help
-	@awk 'BEGIN{FS=":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+help: ## Show all available commands with descriptions
+	@awk 'BEGIN{FS=":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ## ---- first-time setup ---------------------------------------------------
-setup: .env build install up key fresh ## One command from a clean checkout to a running stack
+setup: .env build install up key fresh ## One-command setup from clean checkout to running stack
 	@$(MAKE) urls
 
 .env:
 	cp .env.example .env
 
-build: ## Build the PHP image
+build: ## Build the PHP 8.4 Docker image
 	$(COMPOSE) build
 
-install: ## composer install (in the container)
+install: ## Install Composer dependencies inside the container
 	$(RUN) composer install
 
-key: ## Generate APP_KEY if missing
+key: ## Generate APP_KEY in .env if missing
 	@grep -q '^APP_KEY=.\+' .env || $(ARTISAN) key:generate
 
 ## ---- stack lifecycle ----------------------------------------------------
-up: ## Start web, horizon, scheduler, redis, postgres
+up: ## Start web, horizon, scheduler, redis, and postgres
 	$(COMPOSE) up -d
 
-down: ## Stop everything (keeps DB data)
+down: ## Stop all containers (keeps database data)
 	$(COMPOSE) down
 
-restart: ## Restart horizon + web (picks up config/code changes in workers)
+restart: ## Restart horizon + web to pick up code/config changes
 	$(COMPOSE) restart horizon web
 
-ps: ## Show service status
+ps: ## Show status of all Docker services
 	$(COMPOSE) ps
 
-urls: ## Print local URLs
+horizon-status: ## Check whether Horizon queue workers are running
+	$(ARTISAN) horizon:status
+
+urls: ## Print local web UI and Horizon dashboard URLs
 	@echo "UI       http://localhost:8000"
 	@echo "Horizon  http://localhost:8000/horizon"
 
-logs: ## Tail all service logs
+logs: ## Tail logs from all Docker services
 	$(COMPOSE) logs -f --tail=100
 
-logs-horizon: ## Tail worker logs only
+logs-horizon: ## Tail Horizon worker logs only
 	$(COMPOSE) logs -f --tail=100 horizon
 
-logs-app: ## Tail the structured JSON log file (storage/logs/fansapi.jsonl)
+logs-app: ## Tail structured JSON application logs (storage/logs/fansapi.jsonl)
 	tail -f storage/logs/fansapi.jsonl
 
-## ---- database -----------------------------------------------------------
-migrate: ## Run migrations
+## ---- database & inspection ----------------------------------------------
+migrate: ## Run pending database migrations
 	$(ARTISAN) migrate --force
 
-fresh: ## Drop everything, migrate, seed the incident profile (madison420ivy)
+fresh: ## Reset DB, run migrations, and seed madison420ivy (likes 120k, rev 10)
 	$(ARTISAN) migrate:fresh --seed --force
 
-seed: ## Seed only
+seed: ## Seed madison420ivy without dropping tables
 	$(ARTISAN) db:seed --force
 
-psql: ## psql shell into the dev database
+db-profiles: ## Print current profiles table snapshot (likes, rev, status, failures)
+	$(COMPOSE) exec postgres psql -U fansapi fansapi -c "SELECT username, likes, posts_count, revision, last_attempt_status, last_success_at, last_failure_reason FROM profiles ORDER BY id LIMIT 50;"
+
+psql: ## Open an interactive psql shell to the dev database
 	$(COMPOSE) exec postgres psql -U fansapi fansapi
 
-redis-cli: ## redis-cli shell
+redis-cli: ## Open an interactive redis-cli shell
 	$(COMPOSE) exec redis redis-cli
 
-## ---- tests --------------------------------------------------------------
-test: ## Run the full test suite (uses the fansapi_test database)
+## ---- tests & verification -----------------------------------------------
+test: ## Run the full 82-test PHPUnit suite (uses fansapi_test DB)
 	$(ARTISAN) test
 
-filter: ## Run tests matching a name: make filter f=older_revision
-	$(ARTISAN) test --filter=$(f)
-
-test-red: ## Run only the legacy-handler reproduction tests
+test-red: ## Run the legacy-handler incident reproduction tests
 	$(ARTISAN) test tests/Feature/IncidentReproductionTest.php
 
-## ---- running the app ----------------------------------------------------
-refresh: ## Refresh one profile now (in-process): make refresh u=madison420ivy
+test-live: ## Run live-adapter tests (favoritedCount, fencing, challenges, breaker)
+	$(ARTISAN) test tests/Feature/LiveAdapterTest.php
+
+test-concurrency: ## Run 8-process forked Postgres concurrency tests
+	$(ARTISAN) test tests/Feature/ConcurrencyTest.php
+
+test-replay: ## Run real Redis redelivery & permanent-failure tests
+	$(ARTISAN) test tests/Feature/RedisReplayTest.php
+
+filter: ## Run tests matching a filter: make filter f=older_revision
+	$(ARTISAN) test --filter=$(f)
+
+verify: test ## Run full test suite and verify zero upstream token leaks in logs
+	@if [ -f storage/logs/fansapi.jsonl ] && [ -f .env ]; then \
+	  TOKEN=$$(grep '^UPSTREAM_TOKEN=' .env | cut -d= -f2-); \
+	  if [ -n "$$TOKEN" ] && grep -Fq "$$TOKEN" storage/logs/fansapi.jsonl; then \
+	    echo "ERROR: UPSTREAM_TOKEN found in storage/logs/fansapi.jsonl"; exit 1; \
+	  fi; \
+	fi
+	@echo "OK: full test suite passed and zero token leaks in logs"
+
+## ---- running the app & workloads ----------------------------------------
+demo: fresh refresh db-profiles urls ## One-command demo: seed madison420ivy, refresh it, show DB & URLs
+
+refresh: ## Refresh one profile synchronously: make refresh u=madison420ivy
 	$(ARTISAN) profiles:refresh $(or $(u),madison420ivy) --sync
 
-schedule: ## Enqueue due profiles once (what the scheduler does each minute)
+refresh-async: ## Queue one profile refresh on Horizon: make refresh-async u=madison420ivy
+	$(ARTISAN) profiles:refresh $(or $(u),madison420ivy)
+
+schedule: ## Run one scheduler tick to enqueue all due profiles
 	$(ARTISAN) profiles:schedule
 
 scheduler-on: ## Start the per-minute scheduler container
 	$(COMPOSE) start scheduler
 
-scheduler-off: ## Stop the scheduler (needed while workload runs)
+scheduler-off: ## Stop the scheduler container (used during workload runs)
 	$(COMPOSE) stop scheduler
 
-workload-legacy: scheduler-off ## 60s two-account workload on the BROKEN handler ("before")
+workload-legacy: scheduler-off ## Run 60s two-account workload on BROKEN legacy handler ("before")
 	$(ARTISAN) workload:run --mode=legacy --duration=60
 
-workload-fixed: scheduler-off ## 60s two-account workload on the fixed code ("after")
+workload-fixed: scheduler-off ## Run 60s two-account workload on FIXED handler ("after")
 	$(ARTISAN) workload:run --mode=fixed --duration=60
 
-workload: workload-legacy workload-fixed ## Run before, then after
+workload: workload-legacy workload-fixed ## Run both before (legacy) and after (fixed) 60s workloads
 	@echo "results: storage/workload/{legacy,fixed}.json"
 
-## ---- misc ---------------------------------------------------------------
-shell: ## Shell in the app container
+## ---- misc & packaging ---------------------------------------------------
+shell: ## Open a shell inside the PHP container
 	$(RUN) sh
 
-tinker: ## Laravel tinker
+tinker: ## Open Laravel Tinker REPL
 	$(ARTISAN) tinker
 
-artisan: ## Any artisan command: make artisan c="route:list"
+artisan: ## Run any artisan command: make artisan c="route:list"
 	$(ARTISAN) $(c)
 
-clean: ## Remove containers AND volumes (wipes the dev database)
+clean: ## Stop containers and delete Docker volumes (wipes dev DB)
 	$(COMPOSE) down -v
 
-zip: ## Build Caleb_Grimah.zip without vendor/.env/logs/caches
+zip: ## Build clean submission archive Caleb_Grimah.zip from git HEAD
 	@rm -f Caleb_Grimah.zip
-	zip -qr Caleb_Grimah.zip . -x 'vendor/*' '.git/*' '.env' '.env.backup' '.env.production' '.env.*.local' 'node_modules/*' 'storage/logs/*.log' 'storage/logs/*.jsonl' 'storage/workload/*' 'storage/framework/views/*.php' 'storage/framework/cache/data/*' 'storage/framework/sessions/*' 'bootstrap/cache/*.php' 'public/vendor/*' '.phpunit.result.cache' '*.zip'
+	git archive --format=zip --prefix=Caleb_Grimah/ -o Caleb_Grimah.zip HEAD
 	@echo "wrote Caleb_Grimah.zip"
