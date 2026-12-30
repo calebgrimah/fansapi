@@ -1,0 +1,378 @@
+
+   FAIL  Tests\Feature\DataProtectionTest
+  ⨯ old format is accepted                                               0.35s  
+  ⨯ new format profile likes is accepted                                 0.03s  
+  ⨯ explicit zero is valid in both formats                               0.03s  
+  ⨯ malformed 2xx never touches stored data or counts as success with d… 0.03s  
+  ⨯ malformed 2xx never touches stored data or counts as success with d… 0.03s  
+  ⨯ malformed 2xx never touches stored data or counts as success with d… 0.03s  
+  ⨯ malformed 2xx never touches stored data or counts as success with d… 0.03s  
+  ⨯ malformed 2xx never touches stored data or counts as success with d… 0.03s  
+  ⨯ malformed 2xx never touches stored data or counts as success with d… 0.03s  
+  ⨯ malformed 2xx never touches stored data or counts as success with d… 0.03s  
+  ⨯ malformed 2xx never touches stored data or counts as success with d… 0.03s  
+  ⨯ http failures keep last valid profile and are not a success with da… 0.03s  
+  ⨯ http failures keep last valid profile and are not a success with da… 0.03s  
+  ⨯ http failures keep last valid profile and are not a success with da… 0.03s  
+  ⨯ http failures keep last valid profile and are not a success with da… 0.03s  
+  ⨯ http failures keep last valid profile and are not a success with da… 0.03s  
+  ⨯ timeout keeps last valid profile and is not a success                0.03s  
+  ⨯ last attempt last success and failure details stay distinct          0.03s  
+  ⨯ older revision arriving last does not overwrite newer data           0.04s  
+  ⨯ same revision again is idempotent                                    0.04s  
+  ✓ no request is sent to the upstream with the token in the url         0.03s  
+
+   PASS  Tests\Feature\IncidentReproductionTest
+  ✓ old format works so nothing looks wrong before the change            0.04s  
+  ✓ new format silently zeroes likes and reports success                 0.03s  
+  ✓ http 429 is recorded as a successful refresh with zero likes         0.03s  
+  ✓ http 500 empty body is recorded as a successful refresh with zero l… 0.03s  
+  ✓ an older response arriving last overwrites newer data                0.03s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > old format is accepted            
+  Failed asserting that 10 is identical to 11.
+
+  at tests/Feature/DataProtectionTest.php:30
+     26▕         $this->runRefresh($p);
+     27▕ 
+     28▕         $p->refresh();
+     29▕         $this->assertSame(121000, $p->likes);
+  ➜  30▕         $this->assertSame(11, $p->revision);
+     31▕         $this->assertSame('success', $p->last_attempt_status);
+     32▕         $this->assertTrue($p->last_success_at->isToday());
+     33▕     }
+     34▕
+
+  1   tests/Feature/DataProtectionTest.php:30
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > new format profile likes is ac…   
+  Failed asserting that 0 is identical to 121000.
+
+  at tests/Feature/DataProtectionTest.php:43
+     39▕ 
+     40▕         $this->runRefresh($p);
+     41▕ 
+     42▕         $p->refresh();
+  ➜  43▕         $this->assertSame(121000, $p->likes);          // NOT 0
+     44▕         $this->assertSame(11, $p->revision);
+     45▕         $this->assertSame('success', $p->last_attempt_status);
+     46▕     }
+     47▕
+
+  1   tests/Feature/DataProtectionTest.php:43
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > explicit zero is valid in both…   
+  old_format_zero.json
+Failed asserting that 10 is identical to 12.
+
+  at tests/Feature/DataProtectionTest.php:58
+     54▕             $this->runRefresh($p);
+     55▕ 
+     56▕             $p->refresh();
+     57▕             $this->assertSame(0, $p->likes, $file);
+  ➜  58▕             $this->assertSame(12, $p->revision, $file);
+     59▕             $this->assertSame('success', $p->last_attempt_status, $file);
+     60▕         }
+     61▕     }
+     62▕
+
+  1   tests/Feature/DataProtectionTest.php:58
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > malformed 2xx never touches st…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:87
+     83▕ 
+     84▕         $this->runRefresh($p);
+     85▕ 
+     86▕         $p->refresh();
+  ➜  87▕         $this->assertSame(120000, $p->likes);
+     88▕         $this->assertSame(10, $p->revision);
+     89▕         $this->assertEquals($before->last_success_at, $p->last_success_at);   // not advanced
+     90▕         $this->assertNotSame('success', $p->last_attempt_status);
+     91▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:87
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > malformed 2xx never touches st…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:87
+     83▕ 
+     84▕         $this->runRefresh($p);
+     85▕ 
+     86▕         $p->refresh();
+  ➜  87▕         $this->assertSame(120000, $p->likes);
+     88▕         $this->assertSame(10, $p->revision);
+     89▕         $this->assertEquals($before->last_success_at, $p->last_success_at);   // not advanced
+     90▕         $this->assertNotSame('success', $p->last_attempt_status);
+     91▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:87
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > malformed 2xx never touches st…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:87
+     83▕ 
+     84▕         $this->runRefresh($p);
+     85▕ 
+     86▕         $p->refresh();
+  ➜  87▕         $this->assertSame(120000, $p->likes);
+     88▕         $this->assertSame(10, $p->revision);
+     89▕         $this->assertEquals($before->last_success_at, $p->last_success_at);   // not advanced
+     90▕         $this->assertNotSame('success', $p->last_attempt_status);
+     91▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:87
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > malformed 2xx never touches st…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:87
+     83▕ 
+     84▕         $this->runRefresh($p);
+     85▕ 
+     86▕         $p->refresh();
+  ➜  87▕         $this->assertSame(120000, $p->likes);
+     88▕         $this->assertSame(10, $p->revision);
+     89▕         $this->assertEquals($before->last_success_at, $p->last_success_at);   // not advanced
+     90▕         $this->assertNotSame('success', $p->last_attempt_status);
+     91▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:87
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > malformed 2xx never touches st…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:87
+     83▕ 
+     84▕         $this->runRefresh($p);
+     85▕ 
+     86▕         $p->refresh();
+  ➜  87▕         $this->assertSame(120000, $p->likes);
+     88▕         $this->assertSame(10, $p->revision);
+     89▕         $this->assertEquals($before->last_success_at, $p->last_success_at);   // not advanced
+     90▕         $this->assertNotSame('success', $p->last_attempt_status);
+     91▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:87
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > malformed 2xx never touches st…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:87
+     83▕ 
+     84▕         $this->runRefresh($p);
+     85▕ 
+     86▕         $p->refresh();
+  ➜  87▕         $this->assertSame(120000, $p->likes);
+     88▕         $this->assertSame(10, $p->revision);
+     89▕         $this->assertEquals($before->last_success_at, $p->last_success_at);   // not advanced
+     90▕         $this->assertNotSame('success', $p->last_attempt_status);
+     91▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:87
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > malformed 2xx never touches st…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:87
+     83▕ 
+     84▕         $this->runRefresh($p);
+     85▕ 
+     86▕         $p->refresh();
+  ➜  87▕         $this->assertSame(120000, $p->likes);
+     88▕         $this->assertSame(10, $p->revision);
+     89▕         $this->assertEquals($before->last_success_at, $p->last_success_at);   // not advanced
+     90▕         $this->assertNotSame('success', $p->last_attempt_status);
+     91▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:87
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > malformed 2xx never touches st…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:87
+     83▕ 
+     84▕         $this->runRefresh($p);
+     85▕ 
+     86▕         $p->refresh();
+  ➜  87▕         $this->assertSame(120000, $p->likes);
+     88▕         $this->assertSame(10, $p->revision);
+     89▕         $this->assertEquals($before->last_success_at, $p->last_success_at);   // not advanced
+     90▕         $this->assertNotSame('success', $p->last_attempt_status);
+     91▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:87
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > http failures keep last valid…    
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:119
+    115▕ 
+    116▕         $this->runRefresh($p);
+    117▕ 
+    118▕         $p->refresh();
+  ➜ 119▕         $this->assertSame(120000, $p->likes);
+    120▕         $this->assertSame(10, $p->revision);
+    121▕         $this->assertEquals($before->last_success_at, $p->last_success_at);
+    122▕         $this->assertNotSame('success', $p->last_attempt_status);
+    123▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:119
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > http failures keep last valid…    
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:119
+    115▕ 
+    116▕         $this->runRefresh($p);
+    117▕ 
+    118▕         $p->refresh();
+  ➜ 119▕         $this->assertSame(120000, $p->likes);
+    120▕         $this->assertSame(10, $p->revision);
+    121▕         $this->assertEquals($before->last_success_at, $p->last_success_at);
+    122▕         $this->assertNotSame('success', $p->last_attempt_status);
+    123▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:119
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > http failures keep last valid…    
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:119
+    115▕ 
+    116▕         $this->runRefresh($p);
+    117▕ 
+    118▕         $p->refresh();
+  ➜ 119▕         $this->assertSame(120000, $p->likes);
+    120▕         $this->assertSame(10, $p->revision);
+    121▕         $this->assertEquals($before->last_success_at, $p->last_success_at);
+    122▕         $this->assertNotSame('success', $p->last_attempt_status);
+    123▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:119
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > http failures keep last valid…    
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:119
+    115▕ 
+    116▕         $this->runRefresh($p);
+    117▕ 
+    118▕         $p->refresh();
+  ➜ 119▕         $this->assertSame(120000, $p->likes);
+    120▕         $this->assertSame(10, $p->revision);
+    121▕         $this->assertEquals($before->last_success_at, $p->last_success_at);
+    122▕         $this->assertNotSame('success', $p->last_attempt_status);
+    123▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:119
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > http failures keep last valid…    
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:119
+    115▕ 
+    116▕         $this->runRefresh($p);
+    117▕ 
+    118▕         $p->refresh();
+  ➜ 119▕         $this->assertSame(120000, $p->likes);
+    120▕         $this->assertSame(10, $p->revision);
+    121▕         $this->assertEquals($before->last_success_at, $p->last_success_at);
+    122▕         $this->assertNotSame('success', $p->last_attempt_status);
+    123▕         $this->assertNotNull($p->last_failure_at);
+
+  1   tests/Feature/DataProtectionTest.php:119
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > timeout keeps last valid profi…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/DataProtectionTest.php:136
+    132▕ 
+    133▕         $this->runRefresh($p);
+    134▕ 
+    135▕         $p->refresh();
+  ➜ 136▕         $this->assertSame(120000, $p->likes);
+    137▕         $this->assertEquals($before->last_success_at, $p->last_success_at);
+    138▕         $this->assertNotNull($p->last_failure_at);
+    139▕         $this->assertStringContainsStringIgnoringCase('timed out', $p->last_failure_reason);
+    140▕     }
+
+  1   tests/Feature/DataProtectionTest.php:136
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > last attempt last success and…    
+  Failed asserting that two DateTime objects are equal.
+  -2026-12-29T11:57:50.000000+0000
+  +2026-12-29T12:02:50.000000+0000
+  
+
+  at tests/Feature/DataProtectionTest.php:155
+    151▕         $this->upstream(500, '');
+    152▕         $this->runRefresh($p);
+    153▕ 
+    154▕         $p->refresh();
+  ➜ 155▕         $this->assertEquals($successAt, $p->last_success_at);                 // still the success
+    156▕         $this->assertTrue($p->last_attempt_at->gt($successAt));               // later attempt
+    157▕         $this->assertSame('transient', $p->last_attempt_status);
+    158▕         $this->assertStringContainsString('500', $p->last_failure_reason);    // failure detail kept
+    159▕         $this->assertSame(121000, $p->likes);                                 // data from the success
+
+  1   tests/Feature/DataProtectionTest.php:155
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > older revision arriving last d…   
+  Failed asserting that 0 is identical to 121000.
+
+  at tests/Feature/DataProtectionTest.php:175
+    171▕         $this->upstream(200, $this->fixture('new_format_r10.json'));          // late rev 10 / 120000
+    172▕         $this->runRefresh($p);
+    173▕ 
+    174▕         $p->refresh();
+  ➜ 175▕         $this->assertSame(121000, $p->likes);
+    176▕         $this->assertSame(11, $p->revision);
+    177▕         $this->assertSame('stale', $p->last_attempt_status);
+    178▕         $this->assertSame(1, RefreshAttempt::where('outcome', 'stale')->count());
+    179▕     }
+
+  1   tests/Feature/DataProtectionTest.php:175
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DataProtectionTest > same revision again is idempot…   
+  Failed asserting that 0 is identical to 121000.
+
+  at tests/Feature/DataProtectionTest.php:190
+    186▕         $this->runRefresh($p);
+    187▕         $this->runRefresh($p);
+    188▕ 
+    189▕         $p->refresh();
+  ➜ 190▕         $this->assertSame(121000, $p->likes);
+    191▕         $this->assertSame(11, $p->revision);
+    192▕         $this->assertSame(1, \App\Models\Profile::count());
+    193▕     }
+    194▕
+
+  1   tests/Feature/DataProtectionTest.php:190
+
+
+  Tests:    20 failed, 6 passed (33 assertions)
+  Duration: 1.26s
+

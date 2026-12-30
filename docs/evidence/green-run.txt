@@ -1,0 +1,98 @@
+
+   PASS  Tests\Unit\ProfileResponseParserTest
+  ✓ valid shapes with data set "old format r10"
+  ✓ valid shapes with data set "old format r11"
+  ✓ valid shapes with data set "new format (profile.likes)"
+  ✓ valid shapes with data set "explicit zero, old"
+  ✓ valid shapes with data set "explicit zero, new"
+  ✓ invalid shapes are rejected never defaulted with data set "missing (old)"
+  ✓ invalid shapes are rejected never defaulted with data set "missing (new)"
+  ✓ invalid shapes are rejected never defaulted with data set "null"
+  ✓ invalid shapes are rejected never defaulted with data set "negative"
+  ✓ invalid shapes are rejected never defaulted with data set "text"
+  ✓ invalid shapes are rejected never defaulted with data set "float"
+  ✓ invalid shapes are rejected never defaulted with data set "no revision"
+  ✓ invalid shapes are rejected never defaulted with data set "html"
+  ✓ invalid shapes are rejected never defaulted with data set "empty body"
+  ✓ numeric string ok but junk strings and bools are not
+  ✓ profile object wins and there is no fallback to top level likes
+  ✓ full profile metadata is extracted from new format
+
+   PASS  Tests\Unit\RedactSecretsTest
+  ✓ token never survives in message context or nested values             0.14s  
+  ✓ throwable in context is scrubbed and never leaks secrets             0.01s  
+
+   PASS  Tests\Feature\ConcurrencyTest
+  ✓ concurrent creation of the same profile yields one row               0.32s  
+  ✓ concurrent and out of order revisions converge on the newest         0.19s  
+
+   PASS  Tests\Feature\DataProtectionTest
+  ✓ old format is accepted                                               0.12s  
+  ✓ new format profile likes is accepted                                 0.05s  
+  ✓ explicit zero is valid in both formats                               0.07s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.04s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.05s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.04s  
+  ✓ malformed 2xx never touches stored data or counts as success with d… 0.04s  
+  ✓ http failures keep last valid profile and are not a success with da… 0.04s  
+  ✓ http failures keep last valid profile and are not a success with da… 0.04s  
+  ✓ http failures keep last valid profile and are not a success with da… 0.03s  
+  ✓ http failures keep last valid profile and are not a success with da… 0.04s  
+  ✓ http failures keep last valid profile and are not a success with da… 0.04s  
+  ✓ timeout keeps last valid profile and is not a success                0.04s  
+  ✓ last attempt last success and failure details stay distinct          0.04s  
+  ✓ older revision arriving last does not overwrite newer data           0.04s  
+  ✓ same revision again is idempotent                                    0.04s  
+  ✓ no request is sent to the upstream with the token in the url         0.03s  
+  ✓ oversized response body is rejected without corrupting stored data   0.03s  
+  ✓ actual 2xx http status and full profile fields are persisted         0.04s  
+
+   PASS  Tests\Feature\IncidentReproductionTest
+  ✓ old format works so nothing looks wrong before the change            0.06s  
+  ✓ new format silently zeroes likes and reports success                 0.03s  
+  ✓ http 429 is recorded as a successful refresh with zero likes         0.03s  
+  ✓ http 500 empty body is recorded as a successful refresh with zero l… 0.03s  
+  ✓ an older response arriving last overwrites newer data                0.03s  
+
+   PASS  Tests\Feature\ProfilesControllerTest
+  ✓ index renders profiles with metadata                                 0.06s  
+  ✓ scout search filters profiles by username name and about             0.03s  
+
+   PASS  Tests\Feature\QueueBehaviourTest
+  ✓ 429 starts a randomised account cooldown and requeues without burni… 0.04s  
+  ✓ cooldown delays every job of that account without calling upstream   0.03s  
+  ✓ one accounts cooldown does not affect another account                0.02s  
+  ✓ per account concurrency cap leaves workers for other accounts        0.03s  
+  ✓ the same profile never runs twice at once                            0.03s  
+  ✓ permanent failure is not retried and is pushed far out               0.03s  
+  ✓ failed hook releases claim and backs off so it cannot hot loop       0.03s  
+  ✓ timeouts are retried with growing backoff then the job gives up      0.07s  
+  ✓ malformed 200 is retried only twice                                  0.05s  
+  ✓ job timing invariants                                                0.03s  
+  ✓ 429 with retry after header honours header delay                     0.05s  
+  ✓ without overlapping runs before account gate                         0.03s  
+
+   PASS  Tests\Feature\RedisReplayTest
+  ✓ job redelivered after its db write is idempotent                     0.08s  
+  ✓ permanent failure runs failed hook end to end on redis queue         0.04s  
+
+   PASS  Tests\Feature\SchedulingTest
+  ✓ next refresh depends on likes threshold with data set "99,999 -> 72… 0.04s  
+  ✓ next refresh depends on likes threshold with data set "exactly 100,… 0.04s  
+  ✓ next refresh depends on likes threshold with data set "100,001 -> 2… 0.04s  
+  ✓ next refresh depends on likes threshold with data set "120,000 -> 2… 0.04s  
+  ✓ next refresh depends on likes threshold with data set "zero -> 72h"  0.03s  
+  ✓ unchanged revision still advances the schedule                       0.05s  
+  ✓ due profiles are enqueued once and not again while pending           0.04s  
+  ✓ a lost claim is retaken after the ttl                                0.03s  
+  ✓ finished job releases claim and profile is not due again             0.04s  
+  ✓ partial dispatch failure releases all remaining claims in batch      0.05s  
+  ✓ profiles refresh async sets claim and avoids duplicate enqueue       0.03s  
+
+  Tests:    76 passed (323 assertions)
+  Duration: 3.17s
+

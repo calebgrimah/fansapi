@@ -1,0 +1,58 @@
+mode=legacy duration=60s A rate-limited for 25s (A=#1, B=#2)
+   t A valid B valid B false  oldest A  oldest B  queue
+   0       0       0       0      0.0s      0.0s     40
+   5       0      10       0      5.0s      2.0s     31
+  10       0      10       0     10.0s      7.0s     40
+  15       0      10       0     15.0s     12.0s     40
+  20       0      10       0     20.0s     17.0s     40
+  25       0      10       0     25.0s     22.0s     39
+  30       0      10      20      0.0s      0.0s     40
+  35       0      10      33      0.0s      0.0s      0
+  40       0      10      53      0.0s      0.0s     30
+  45       0      10      63      0.0s      0.0s     10
+  50       0      10      83      0.0s      0.0s     30
+  55       0      10     103      0.0s      0.0s      0
+  60       0      10     113      0.0s      0.0s     40
+
+{
+    "mode": "legacy",
+    "per_account": {
+        "A (rate-limited)": {
+            "upstream_calls": 136,
+            "upstream_429": 15,
+            "upstream_500": 3,
+            "jobs_reported_success": 124,
+            "valid_refreshes": 0,
+            "false_successes": 124,
+            "upstream_calls_per_valid_refresh": null
+        },
+        "B (healthy)": {
+            "upstream_calls": 125,
+            "upstream_429": 0,
+            "upstream_500": 0,
+            "jobs_reported_success": 124,
+            "valid_refreshes": 10,
+            "false_successes": 114,
+            "upstream_calls_per_valid_refresh": 12.5
+        }
+    },
+    "b_valid_refreshes_during_A_rate_limit_window": 10,
+    "max_oldest_waiting_job_age_s": {
+        "A": 26,
+        "B": 23
+    },
+    "oldest_waiting_job_age_at_end_s": {
+        "A": 0,
+        "B": 0
+    },
+    "A_first_valid_refresh_after_limit_cleared_at_t": null,
+    "data_check": {
+        "profiles": 40,
+        "distinct_usernames": 40,
+        "likes_zero_or_null": 40,
+        "likes_wrong_vs_upstream_truth": 40,
+        "last_success_but_last_attempt_failed": 0,
+        "profiles_with_failure_details": 0,
+        "failed_jobs": 0
+    }
+}

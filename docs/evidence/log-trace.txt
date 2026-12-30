@@ -1,0 +1,11 @@
+# one profile (account_id=1, profile_id=5) followed through 429 -> cooldown -> deferral -> recovery
+12:10:12.451 deferred_cooldown  job=ce517277 attempt=1 {'retry_in': 10}
+12:10:23.018 deferred_cooldown  job=ce517277 attempt=2 {'retry_in': 4}
+12:10:27.720 deferred_cooldown  job=ce517277 attempt=3 {'retry_in': 3}
+12:10:30.823 attempt            job=ce517277 attempt=4 {'outcome': 'rate_limited', 'http_status': 429}
+12:10:30.823 cooldown_started   job=ce517277 attempt=4 {'retry_in': 7}
+12:10:37.099 attempt            job=ce517277 attempt=5 {'outcome': 'success', 'http_status': 200, 'revision': 2}
+12:10:43.330 attempt            job=a9cffeab attempt=1 {'outcome': 'success', 'http_status': 200, 'revision': 3}
+12:10:52.740 attempt            job=69c6b4d2 attempt=1 {'outcome': 'success', 'http_status': 200, 'revision': 4}
+12:11:02.118 attempt            job=0c13dd9b attempt=1 {'outcome': 'success', 'http_status': 200, 'revision': 5}
+12:11:12.755 attempt            job=926e9ac1 attempt=1 {'outcome': 'success', 'http_status': 200, 'revision': 6}
