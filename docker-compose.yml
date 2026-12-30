@@ -40,7 +40,7 @@ services:
     environment:
       COMPOSER_HOME: /tmp/composer
       PHP_CLI_SERVER_WORKERS: "8"
-    ports: ["8000:8000"]
+    ports: ["${APP_PORT:-8000}:8000"]
 
   horizon:
     <<: *app

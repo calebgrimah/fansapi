@@ -18,7 +18,7 @@ help: ## Show all available commands with descriptions
 	@awk 'BEGIN{FS=":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ## ---- first-time setup ---------------------------------------------------
-setup: .env build install up key fresh ## One-command setup from clean checkout to running stack
+setup: .env build install key up fresh ## One-command setup from clean checkout to running stack
 	@$(MAKE) urls
 
 .env:
@@ -50,8 +50,8 @@ horizon-status: ## Check whether Horizon queue workers are running
 	$(ARTISAN) horizon:status
 
 urls: ## Print local web UI and Horizon dashboard URLs
-	@echo "UI       http://localhost:8000"
-	@echo "Horizon  http://localhost:8000/horizon"
+	@echo "UI       http://localhost:$${APP_PORT:-8000}"
+	@echo "Horizon  http://localhost:$${APP_PORT:-8000}/horizon"
 
 logs: ## Tail logs from all Docker services
 	$(COMPOSE) logs -f --tail=100
@@ -60,6 +60,7 @@ logs-horizon: ## Tail Horizon worker logs only
 	$(COMPOSE) logs -f --tail=100 horizon
 
 logs-app: ## Tail structured JSON application logs (storage/logs/fansapi.jsonl)
+	@mkdir -p storage/logs && touch storage/logs/fansapi.jsonl
 	tail -f storage/logs/fansapi.jsonl
 
 ## ---- database & inspection ----------------------------------------------
@@ -73,7 +74,7 @@ seed: ## Seed madison420ivy without dropping tables
 	$(ARTISAN) db:seed --force
 
 db-profiles: ## Print current profiles table snapshot (likes, rev, status, failures)
-	$(COMPOSE) exec postgres psql -U fansapi fansapi -c "SELECT username, likes, posts_count, revision, last_attempt_status, last_success_at, last_failure_reason FROM profiles ORDER BY id LIMIT 50;"
+	$(COMPOSE) exec -T postgres psql -U fansapi fansapi -c "SELECT username, likes, posts_count, revision, last_attempt_status, last_success_at, last_failure_reason FROM profiles ORDER BY id LIMIT 50;"
 
 psql: ## Open an interactive psql shell to the dev database
 	$(COMPOSE) exec postgres psql -U fansapi fansapi
@@ -98,6 +99,7 @@ test-replay: ## Run real Redis redelivery & permanent-failure tests
 	$(ARTISAN) test tests/Feature/RedisReplayTest.php
 
 filter: ## Run tests matching a filter: make filter f=older_revision
+	@test -n "$(f)" || (echo "Usage: make filter f=<pattern>" && exit 1)
 	$(ARTISAN) test --filter=$(f)
 
 verify: test ## Run full test suite and verify zero upstream token leaks in logs
@@ -110,7 +112,7 @@ verify: test ## Run full test suite and verify zero upstream token leaks in logs
 	@echo "OK: full test suite passed and zero token leaks in logs"
 
 ## ---- running the app & workloads ----------------------------------------
-demo: fresh refresh db-profiles urls ## One-command demo: seed madison420ivy, refresh it, show DB & URLs
+demo: up fresh refresh db-profiles urls ## One-command demo: seed madison420ivy, refresh it, show DB & URLs
 
 refresh: ## Refresh one profile synchronously: make refresh u=madison420ivy
 	$(ARTISAN) profiles:refresh $(or $(u),madison420ivy) --sync
@@ -144,12 +146,17 @@ tinker: ## Open Laravel Tinker REPL
 	$(ARTISAN) tinker
 
 artisan: ## Run any artisan command: make artisan c="route:list"
+	@test -n "$(c)" || (echo 'Usage: make artisan c="route:list"' && exit 1)
 	$(ARTISAN) $(c)
 
 clean: ## Stop containers and delete Docker volumes (wipes dev DB)
 	$(COMPOSE) down -v
 
-zip: ## Build clean submission archive Caleb_Grimah.zip from git HEAD
+zip: ## Build clean submission archive Caleb_Grimah.zip
 	@rm -f Caleb_Grimah.zip
-	git archive --format=zip --prefix=Caleb_Grimah/ -o Caleb_Grimah.zip HEAD
+	@if [ -d .git ]; then \
+	  git archive --format=zip --prefix=Caleb_Grimah/ -o Caleb_Grimah.zip HEAD; \
+	else \
+	  zip -qr Caleb_Grimah.zip . -x 'vendor/*' '.git/*' '.env' '.env.backup' '.env.production' '.env.*.local' 'node_modules/*' 'storage/logs/*.log' 'storage/logs/*.jsonl' 'storage/workload/*' 'storage/framework/views/*.php' 'storage/framework/cache/data/*' 'storage/framework/sessions/*' 'bootstrap/cache/*.php' 'public/vendor/*' '.phpunit.result.cache' '*.zip'; \
+	fi
 	@echo "wrote Caleb_Grimah.zip"
