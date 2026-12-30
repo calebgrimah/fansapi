@@ -18,7 +18,7 @@ namespace App\Upstream;
 class ProfileResponseParser
 {
     /** @throws InvalidProfileResponse */
-    public function parse(string $body): ParsedProfile
+    public function parse(string $body, bool $requireRevision = true): ParsedProfile
     {
         $json = json_decode($body, true);
 
@@ -26,9 +26,12 @@ class ProfileResponseParser
             throw new InvalidProfileResponse('body is not a JSON object');
         }
 
-        $revision = $this->integer($json, 'revision', 'revision');
-        if ($revision < 1) {
-            throw new InvalidProfileResponse('revision must be >= 1');
+        $revision = null;
+        if ($requireRevision || array_key_exists('revision', $json)) {
+            $revision = $this->integer($json, 'revision', 'revision');
+            if ($revision < 1) {
+                throw new InvalidProfileResponse('revision must be >= 1');
+            }
         }
 
         $source = $json;
@@ -41,7 +44,12 @@ class ProfileResponseParser
             $where = 'profile.likes';
         }
 
-        $likes = $this->integer($source, 'likes', $where);
+        // Accept standard `likes` or OnlyFans's native `favoritedCount` (never defaulted if missing).
+        $likesKey = array_key_exists('likes', $source)
+            ? 'likes'
+            : (array_key_exists('favoritedCount', $source) ? 'favoritedCount' : 'likes');
+        $likesLabel = $likesKey === 'likes' ? $where : (str_starts_with($where, 'profile.') ? 'profile.favoritedCount' : 'favoritedCount');
+        $likes = $this->integer($source, $likesKey, $likesLabel);
 
         return new ParsedProfile(
             likes: $likes,

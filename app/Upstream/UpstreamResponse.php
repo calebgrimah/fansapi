@@ -10,5 +10,6 @@ final readonly class UpstreamResponse
         public string $body = '',
         public ?string $transportError = null,
         public ?int $retryAfterSeconds = null,
+        public bool $isChallenge = false,
     ) {}
 }

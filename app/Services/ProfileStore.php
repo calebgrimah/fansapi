@@ -26,18 +26,27 @@ class ProfileStore
         int $attemptNo,
         int $durationMs,
         int $httpStatus = 200,
+        ?CarbonInterface $fetchStartedAt = null,
     ): ?RefreshOutcome {
-        return DB::transaction(function () use ($profileId, $r, $jobUuid, $attemptNo, $durationMs, $httpStatus) {
+        return DB::transaction(function () use ($profileId, $r, $jobUuid, $attemptNo, $durationMs, $httpStatus, $fetchStartedAt) {
             $p = Profile::whereKey($profileId)->lockForUpdate()->first();
             if (! $p) {
                 return null;
             }
 
-            $outcome = match (true) {
-                $r->revision > $p->revision => RefreshOutcome::Success,
-                $r->revision === $p->revision => RefreshOutcome::Unchanged,
-                default => RefreshOutcome::Stale,
-            };
+            if ($r->revision !== null) {
+                $outcome = match (true) {
+                    $r->revision > $p->revision => RefreshOutcome::Success,
+                    $r->revision === $p->revision => RefreshOutcome::Unchanged,
+                    default => RefreshOutcome::Stale,
+                };
+            } else {
+                // Live upstream without synthetic revision: fence using monotonic fetch-start timestamp.
+                $startedAt = $fetchStartedAt ?? now();
+                $outcome = ($p->last_fetched_at !== null && $startedAt->lt($p->last_fetched_at))
+                    ? RefreshOutcome::Stale
+                    : RefreshOutcome::Success;
+            }
 
             $update = [
                 'last_attempt_at' => now(),
@@ -48,7 +57,8 @@ class ProfileStore
             if ($outcome === RefreshOutcome::Success) {
                 $update += [
                     'likes' => $r->likes,
-                    'revision' => $r->revision,
+                    'revision' => $r->revision ?? $p->revision,
+                    'last_fetched_at' => $fetchStartedAt ?? now(),
                     'name' => $r->name ?? $p->name,
                     'about' => $r->about ?? $p->about,
                     'avatar' => $r->avatar ?? $p->avatar,

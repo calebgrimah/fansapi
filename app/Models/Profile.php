@@ -19,6 +19,7 @@ class Profile extends Model
         'is_verified' => 'boolean',
         'subscribe_price' => 'float',
         'last_attempt_at' => 'datetime',
+        'last_fetched_at' => 'datetime',
         'last_success_at' => 'datetime',
         'last_failure_at' => 'datetime',
         'next_refresh_at' => 'datetime',

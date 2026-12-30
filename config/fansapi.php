@@ -10,8 +10,13 @@ return [
     'fake_upstream_enabled' => env('FANSAPI_FAKE_UPSTREAM'),
 
     'upstream' => [
+        // "fake" = local incident fake (strict revision required); "live" = real HTTP gateway/upstream.
+        'driver' => env('UPSTREAM_DRIVER', 'fake'),
         'base_url' => env('UPSTREAM_BASE_URL', 'http://web:8000/fake-upstream'),
+        'path_template' => env('UPSTREAM_PATH_TEMPLATE', '/api2/v2/users/{username}'),
         'token' => env('UPSTREAM_TOKEN', ''),
+        'proxy' => env('UPSTREAM_PROXY'),  // optional HTTP/SOCKS proxy URL for egress routing
+        'require_revision' => env('UPSTREAM_REQUIRE_REVISION'), // null => true for fake, false for live
         'timeout' => 10,                // total HTTP timeout, seconds (must stay < job timeout)
         'connect_timeout' => 3,
         'max_response_bytes' => 1_048_576, // 1 MiB cap: prevents giant HTML/error pages from OOMing workers
@@ -46,5 +51,8 @@ return [
         'retry_until_minutes' => 30,     // hard ceiling on how long one job may keep retrying
         'claim_ttl_minutes' => 45,       // > retry_until; a claim older than this is considered lost
         'schedule_batch' => 500,
+        'global_breaker_account_threshold' => 3,  // distinct accounts hitting 401/403/challenge to trip global breaker
+        'global_breaker_window_seconds' => 60,
+        'global_breaker_cooldown_seconds' => 30,
     ],
 ];

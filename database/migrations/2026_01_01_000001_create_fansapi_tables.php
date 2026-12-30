@@ -33,6 +33,7 @@ return new class extends Migration
             $t->string('location')->nullable();
             $t->string('website', 500)->nullable();
             $t->unsignedBigInteger('revision')->default(0);    // last ACCEPTED upstream revision
+            $t->timestamp('last_fetched_at', 6)->nullable();   // monotonic fetch-start fence when upstream omits revision
             $t->jsonb('payload')->nullable();                  // last accepted profile document
 
             // Three separate stories, never overwritten by each other:

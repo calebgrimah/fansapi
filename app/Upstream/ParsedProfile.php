@@ -7,7 +7,7 @@ final readonly class ParsedProfile
 {
     public function __construct(
         public int $likes,
-        public int $revision,
+        public ?int $revision,
         public ?string $name,
         public array $payload,
         public ?string $about = null,
